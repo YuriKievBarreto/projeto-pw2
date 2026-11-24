@@ -1,0 +1,1308 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Marketplace IFPB Cajazeiras",
+    "description": "API do projeto de PWEB2 (2026.2).\n\n- Faça login em `POST /auth/login` (ou cadastre-se em `POST /auth/cadastro`), copie o `token` e clique em **Authorize**.\n- Erros têm sempre o formato `{ \"mensagem\": \"...\", \"campos\": { \"campo\": \"erro\" } }`.\n- Listagens aceitam `pagina` (a partir de 1) e `tamanho` (5, 10, 25 ou 50; padrão 10) e respondem `{ itens, pagina, tamanho, total, totalPaginas }`.\n- URLs de foto são assinadas e valem 1 hora.",
+    "version": "etapa 1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Anúncios",
+      "description": "Busca, criação, edição e estado dos anúncios"
+    },
+    {
+      "name": "Usuários",
+      "description": "Usuário logado e perfis de estudantes"
+    },
+    {
+      "name": "Listas",
+      "description": "Valores para os formulários. Públicas, sem token."
+    },
+    {
+      "name": "Autenticação",
+      "description": "Cadastro e login de estudantes. Públicos, sem token."
+    }
+  ],
+  "paths": {
+    "/usuarios/eu": {
+      "get": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Usuário logado",
+        "description": "Para restaurar a sessão ao recarregar a página.",
+        "operationId": "eu",
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioLogado"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Edita os próprios dados",
+        "description": "O e-mail não pode ser alterado.",
+        "operationId": "atualizar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarUsuarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioLogado"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usuarios/eu/foto": {
+      "put": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Envia ou troca a foto de perfil",
+        "description": "JPEG, PNG ou WebP, com até 5 MB.",
+        "operationId": "atualizarFoto",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "foto": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "foto"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "413": {
+            "description": "Foto com mais de 5 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioLogado"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/anuncios/{id}": {
+      "get": {
+        "tags": [
+          "Anúncios"
+        ],
+        "summary": "Detalhe do anúncio, em qualquer estado",
+        "operationId": "detalhe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Anúncio não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Anúncios"
+        ],
+        "summary": "Edita um anúncio (só o anunciante)",
+        "description": "Envia todos os campos de novo. `fotosMantidas` lista as fotos atuais que continuam; `fotos` traz as novas.",
+        "operationId": "editar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoAnuncioForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é o anunciante",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Anúncio não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Login de estudante",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha incorretos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/auth/cadastro": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Cadastra um estudante e já devolve a sessão",
+        "description": "Aceita só e-mails `@academico.ifpb.edu.br`.",
+        "operationId": "cadastrar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastroRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-mail já cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/anuncios": {
+      "get": {
+        "tags": [
+          "Anúncios"
+        ],
+        "summary": "Busca de vendas ou de doações (só anúncios ativos)",
+        "description": "Sem `ordem`, mostra os mais recentes primeiro. Em doações, só há ordenação por data e não há filtro de preço.",
+        "operationId": "buscar",
+        "parameters": [
+          {
+            "name": "modalidade",
+            "in": "query",
+            "description": "`venda` ou `doacao`",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "venda",
+                "doacao"
+              ]
+            }
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "description": "Slug da categoria",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "eletronicos"
+          },
+          {
+            "name": "precoMin",
+            "in": "query",
+            "description": "Preço mínimo em reais (só vendas)",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "precoMax",
+            "in": "query",
+            "description": "Preço máximo em reais (só vendas)",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "ordem",
+            "in": "query",
+            "description": "`data` (padrão) ou `preco`",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "data",
+                "preco"
+              ]
+            }
+          },
+          {
+            "name": "direcao",
+            "in": "query",
+            "description": "`asc` ou `desc`. Padrão: `desc` para data e `asc` para preço",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "A partir de 1. Padrão: 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "description": "5, 10, 25 ou 50. Padrão: 10",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaAnuncioResumo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Anúncios"
+        ],
+        "summary": "Cria um anúncio, já ativo",
+        "description": "multipart/form-data com os campos do anúncio e de 1 a 10 arquivos no campo `fotos`.",
+        "operationId": "criar",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoAnuncioForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Foto com mais de 5 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/anuncios/{id}/estado": {
+      "patch": {
+        "tags": [
+          "Anúncios"
+        ],
+        "summary": "Altera o estado do anúncio (só o anunciante)",
+        "operationId": "alterarEstado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarEstadoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Estado inválido para a modalidade",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é o anunciante",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Anúncio não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usuarios/{id}": {
+      "get": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Perfil de um estudante",
+        "operationId": "perfil",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Estudante não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usuarios/{id}/anuncios": {
+      "get": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Anúncios de um estudante, mais recentes primeiro",
+        "description": "O próprio estudante vê todos os seus anúncios; os demais veem só os ativos.",
+        "operationId": "anuncios",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "A partir de 1. Padrão: 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "description": "5, 10, 25 ou 50. Padrão: 10",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Estudante não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaAnuncioResumo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estados-conservacao": {
+      "get": {
+        "tags": [
+          "Listas"
+        ],
+        "summary": "Estados de conservação aceitos no anúncio",
+        "operationId": "estadosConservacao",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpcaoEstadoConservacao"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/cursos": {
+      "get": {
+        "tags": [
+          "Listas"
+        ],
+        "summary": "Cursos do campus, para o cadastro e a edição do perfil",
+        "operationId": "cursos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Curso"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/categorias": {
+      "get": {
+        "tags": [
+          "Listas"
+        ],
+        "summary": "Categorias de anúncio",
+        "description": "Definidas por cada equipe nas migrações de `backend/db/migration`.",
+        "operationId": "categorias",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Categoria"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AtualizarUsuarioRequest": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "example": "Estudante de Exemplo",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "cursoId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "telefone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opcional. Vazio ou nulo remove o telefone.",
+            "example": "(83) 99999-0001",
+            "pattern": "^$|^[0-9()+\\-\\s]{8,20}$"
+          }
+        },
+        "required": [
+          "cursoId",
+          "nome"
+        ]
+      },
+      "Curso": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
+      "UsuarioLogado": {
+        "type": "object",
+        "description": "Dados do usuário logado",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string",
+            "example": "Estudante de Exemplo"
+          },
+          "email": {
+            "type": "string",
+            "example": "estudante@academico.ifpb.edu.br"
+          },
+          "curso": {
+            "$ref": "#/components/schemas/Curso"
+          },
+          "telefone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "(83) 99999-0001"
+          },
+          "fotoUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "URL assinada, válida por 1 hora"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "estudante",
+              "administrador"
+            ]
+          }
+        }
+      },
+      "EdicaoAnuncioForm": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "example": "Fone de ouvido Bluetooth",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Pouco uso, bateria dura cerca de 8 horas.",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "venda",
+              "doacao"
+            ]
+          },
+          "preco": {
+            "type": "number",
+            "description": "Obrigatório em vendas; vazio em doações",
+            "example": 80
+          },
+          "estadoConservacao": {
+            "type": "string",
+            "enum": [
+              "novo",
+              "seminovo",
+              "usado"
+            ]
+          },
+          "categoriaId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "localEntrega": {
+            "type": "string",
+            "example": "Bloco de Informática, intervalo da manhã",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "fotosMantidas": {
+            "type": "array",
+            "description": "Ids das fotos atuais que continuam no anúncio, na ordem de exibição. As fotos atuais que não estiverem aqui são removidas.",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "fotos": {
+            "type": "array",
+            "description": "Fotos novas, exibidas depois das mantidas. O total fica entre 1 e 10.",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "capaId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id de uma foto mantida para ser a capa. Use este campo ou `capaIndice`."
+          },
+          "capaIndice": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Posição (a partir de 0) em `fotos` da foto nova que será a capa. Sem `capaId` e sem `capaIndice`, a capa atual continua, se tiver sido mantida; senão, a primeira foto."
+          }
+        },
+        "required": [
+          "categoriaId",
+          "descricao",
+          "estadoConservacao",
+          "localEntrega",
+          "modalidade",
+          "titulo"
+        ]
+      },
+      "AnuncioDetalhe": {
+        "type": "object",
+        "description": "Anúncio completo",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "venda",
+              "doacao"
+            ]
+          },
+          "preco": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Em reais; nulo em doações",
+            "example": 80
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ativo",
+              "pausado",
+              "reservado",
+              "vendido",
+              "concluido"
+            ]
+          },
+          "estadoConservacao": {
+            "type": "string",
+            "enum": [
+              "novo",
+              "seminovo",
+              "usado"
+            ]
+          },
+          "categoria": {
+            "$ref": "#/components/schemas/Categoria"
+          },
+          "localEntrega": {
+            "type": "string"
+          },
+          "capaUrl": {
+            "type": "string",
+            "description": "URL assinada da foto de capa, válida por 1 hora"
+          },
+          "fotos": {
+            "type": "array",
+            "description": "Fotos na ordem de exibição",
+            "items": {
+              "$ref": "#/components/schemas/FotoAnuncio"
+            }
+          },
+          "anunciante": {
+            "$ref": "#/components/schemas/Perfil"
+          },
+          "publicadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Categoria": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string",
+            "example": "Eletrônicos"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Valor do filtro `categoria` da busca",
+            "example": "eletronicos"
+          }
+        }
+      },
+      "FotoAnuncio": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "url": {
+            "type": "string",
+            "description": "URL assinada, válida por 1 hora"
+          },
+          "capa": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Perfil": {
+        "type": "object",
+        "description": "Perfil público de um estudante",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string",
+            "example": "Estudante de Exemplo"
+          },
+          "curso": {
+            "$ref": "#/components/schemas/Curso"
+          },
+          "telefone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "(83) 99999-0001"
+          },
+          "fotoUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "URL assinada, válida por 1 hora"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "estudante@academico.ifpb.edu.br",
+            "minLength": 1
+          },
+          "senha": {
+            "type": "string",
+            "example": "senha123",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "email",
+          "senha"
+        ]
+      },
+      "SessaoResposta": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT para o header `Authorization: Bearer \u003Ctoken\u003E`"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Quando o token expira"
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioLogado"
+          }
+        }
+      },
+      "CadastroRequest": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "example": "Novo Estudante",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "novo.estudante@academico.ifpb.edu.br",
+            "minLength": 1,
+            "pattern": "(?i).+@academico\\.ifpb\\.edu\\.br"
+          },
+          "senha": {
+            "type": "string",
+            "example": "senha123",
+            "maxLength": 72,
+            "minLength": 6
+          },
+          "cursoId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "telefone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opcional",
+            "example": "(83) 99999-0001",
+            "pattern": "^$|^[0-9()+\\-\\s]{8,20}$"
+          }
+        },
+        "required": [
+          "cursoId",
+          "email",
+          "nome",
+          "senha"
+        ]
+      },
+      "NovoAnuncioForm": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "example": "Fone de ouvido Bluetooth",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Pouco uso, bateria dura cerca de 8 horas.",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "venda",
+              "doacao"
+            ]
+          },
+          "preco": {
+            "type": "number",
+            "description": "Obrigatório em vendas; vazio em doações",
+            "example": 80
+          },
+          "estadoConservacao": {
+            "type": "string",
+            "enum": [
+              "novo",
+              "seminovo",
+              "usado"
+            ]
+          },
+          "categoriaId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "localEntrega": {
+            "type": "string",
+            "example": "Bloco de Informática, intervalo da manhã",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "fotos": {
+            "type": "array",
+            "description": "De 1 a 10 imagens JPEG, PNG ou WebP, com até 5 MB cada",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "capaIndice": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Posição (a partir de 0) da foto de capa em `fotos`. Padrão: 0",
+            "example": 0
+          }
+        },
+        "required": [
+          "categoriaId",
+          "descricao",
+          "estadoConservacao",
+          "localEntrega",
+          "modalidade",
+          "titulo"
+        ]
+      },
+      "AlterarEstadoRequest": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "description": "`vendido` só em vendas; `concluido` só em doações",
+            "enum": [
+              "ativo",
+              "pausado",
+              "reservado",
+              "vendido",
+              "concluido"
+            ],
+            "example": "reservado"
+          }
+        },
+        "required": [
+          "estado"
+        ]
+      },
+      "AnuncianteResumo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
+      "AnuncioResumo": {
+        "type": "object",
+        "description": "Anúncio nas listagens",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "venda",
+              "doacao"
+            ]
+          },
+          "preco": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Em reais; nulo em doações",
+            "example": 80
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ativo",
+              "pausado",
+              "reservado",
+              "vendido",
+              "concluido"
+            ]
+          },
+          "estadoConservacao": {
+            "type": "string",
+            "enum": [
+              "novo",
+              "seminovo",
+              "usado"
+            ]
+          },
+          "categoria": {
+            "$ref": "#/components/schemas/Categoria"
+          },
+          "capaUrl": {
+            "type": "string",
+            "description": "URL assinada da foto de capa, válida por 1 hora"
+          },
+          "anunciante": {
+            "$ref": "#/components/schemas/AnuncianteResumo"
+          },
+          "publicadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaginaAnuncioResumo": {
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnuncioResumo"
+            }
+          },
+          "pagina": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tamanho": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPaginas": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "OpcaoEstadoConservacao": {
+        "type": "object",
+        "properties": {
+          "valor": {
+            "type": "string",
+            "description": "Valor enviado à API",
+            "enum": [
+              "novo",
+              "seminovo",
+              "usado"
+            ],
+            "example": "seminovo"
+          },
+          "rotulo": {
+            "type": "string",
+            "description": "Texto para exibir",
+            "example": "Seminovo"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
