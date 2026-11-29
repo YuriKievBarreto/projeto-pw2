@@ -63,6 +63,9 @@ function mensagemPadraoPorStatus(status: number): string {
   if (status === 409) {
     return 'E-mail já cadastrado.';
   }
+  if (status === 413) {
+    return 'Uma ou mais fotos ultrapassam o limite máximo de 5 MB.';
+  }
   if (status >= 500) {
     return 'Erro interno no servidor. Tente novamente mais tarde.';
   }
@@ -71,7 +74,7 @@ function mensagemPadraoPorStatus(status: number): string {
 
 /**
  * Normaliza respostas de erro da API para o formato estável `ApiError`,
- * isolando o frontend da pendência sobre o payload real de erros (400, 401, 409).
+ * isolando o frontend da pendência sobre o payload real de erros (400, 401, 403, 404, 409, 413).
  */
 export function normalizarErroApi(status: number, body: unknown): ApiError {
   if (typeof body === 'string' && body.trim().length > 0) {
