@@ -1,7 +1,18 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { buscarAnuncioPorId, criarAnuncioApi } from '../../services/api/anunciosService';
+import {
+  alterarEstadoAnuncioApi,
+  buscarAnuncioPorId,
+  criarAnuncioApi,
+  editarAnuncioApi,
+} from '../../services/api/anunciosService';
 import type { ApiError } from '../../types/api';
-import type { AnuncioDetalhe, AnunciosState, NovoAnuncioPayload } from '../../types/anuncio';
+import type {
+  AnuncioDetalhe,
+  AnunciosState,
+  EdicaoAnuncioPayload,
+  EstadoAnuncio,
+  NovoAnuncioPayload,
+} from '../../types/anuncio';
 import { sair, sessaoExpiradaEmUsoAtivo } from './authSlice';
 
 function isApiError(value: unknown): value is ApiError {
@@ -56,6 +67,34 @@ export const criarAnuncio = createAsyncThunk<
   } catch (erro) {
     return rejectWithValue(
       extrairApiError(erro, 'Não foi possível publicar o anúncio. Tente novamente.'),
+    );
+  }
+});
+
+export const editarAnuncio = createAsyncThunk<
+  AnuncioDetalhe,
+  { id: number; dados: EdicaoAnuncioPayload },
+  { rejectValue: ApiError }
+>('anuncios/editar', async ({ id, dados }, { rejectWithValue }) => {
+  try {
+    return await editarAnuncioApi(id, dados);
+  } catch (erro) {
+    return rejectWithValue(
+      extrairApiError(erro, 'Não foi possível salvar as alterações do anúncio. Tente novamente.'),
+    );
+  }
+});
+
+export const alterarEstadoAnuncio = createAsyncThunk<
+  AnuncioDetalhe,
+  { id: number; estado: EstadoAnuncio },
+  { rejectValue: ApiError }
+>('anuncios/alterarEstado', async ({ id, estado }, { rejectWithValue }) => {
+  try {
+    return await alterarEstadoAnuncioApi(id, { estado });
+  } catch (erro) {
+    return rejectWithValue(
+      extrairApiError(erro, 'Não foi possível alterar o estado do anúncio. Tente novamente.'),
     );
   }
 });
@@ -126,6 +165,39 @@ const anunciosSlice = createSlice({
         state.erroSalvamento = action.payload ?? {
           status: 0,
           mensagem: 'Não foi possível publicar o anúncio. Tente novamente.',
+        };
+      })
+      .addCase(editarAnuncio.pending, (state) => {
+        state.statusSalvamento = 'loading';
+        state.erroSalvamento = null;
+      })
+      .addCase(editarAnuncio.fulfilled, (state, action) => {
+        state.statusSalvamento = 'succeeded';
+        state.anuncioAtual = action.payload;
+        state.naoEncontrado = false;
+        state.erroSalvamento = null;
+      })
+      .addCase(editarAnuncio.rejected, (state, action) => {
+        state.statusSalvamento = 'failed';
+        state.erroSalvamento = action.payload ?? {
+          status: 0,
+          mensagem: 'Não foi possível salvar as alterações do anúncio. Tente novamente.',
+        };
+      })
+      .addCase(alterarEstadoAnuncio.pending, (state) => {
+        state.statusAlteracaoEstado = 'loading';
+        state.erroAlteracaoEstado = null;
+      })
+      .addCase(alterarEstadoAnuncio.fulfilled, (state, action) => {
+        state.statusAlteracaoEstado = 'succeeded';
+        state.anuncioAtual = action.payload;
+        state.erroAlteracaoEstado = null;
+      })
+      .addCase(alterarEstadoAnuncio.rejected, (state, action) => {
+        state.statusAlteracaoEstado = 'failed';
+        state.erroAlteracaoEstado = action.payload ?? {
+          status: 0,
+          mensagem: 'Não foi possível alterar o estado do anúncio. Tente novamente.',
         };
       })
       .addCase(sair.fulfilled, () => initialState)

@@ -1,4 +1,9 @@
-import type { AnuncioDetalhe, NovoAnuncioPayload } from '../../types/anuncio';
+import type {
+  AlterarEstadoRequest,
+  AnuncioDetalhe,
+  EdicaoAnuncioPayload,
+  NovoAnuncioPayload,
+} from '../../types/anuncio';
 import { apiClient } from './apiClient';
 
 /**
@@ -57,6 +62,66 @@ export async function buscarAnuncioPorId(
     method: 'GET',
     autenticado: true,
     signal,
+  });
+
+  return normalizarAnuncioDetalhe(resposta);
+}
+
+/**
+ * Serializa os dados de edição para `multipart/form-data`,
+ * isolando as Pendências 1 e 2 (envio de `fotosMantidas`, `fotos`, `capaId` e `capaIndice` no PUT).
+ */
+export function montarFormDataEdicao(dados: EdicaoAnuncioPayload): FormData {
+  const formData = new FormData();
+
+  formData.append('titulo', dados.titulo);
+  formData.append('descricao', dados.descricao);
+  formData.append('modalidade', dados.modalidade);
+  if (dados.modalidade === 'venda' && typeof dados.preco === 'number') {
+    formData.append('preco', String(dados.preco));
+  }
+  formData.append('estadoConservacao', dados.estadoConservacao);
+  formData.append('categoriaId', String(dados.categoriaId));
+  formData.append('localEntrega', dados.localEntrega);
+
+  for (const fotoId of dados.fotosMantidas) {
+    formData.append('fotosMantidas', String(fotoId));
+  }
+
+  for (const arquivo of dados.fotos) {
+    formData.append('fotos', arquivo);
+  }
+
+  if (typeof dados.capaId === 'number') {
+    formData.append('capaId', String(dados.capaId));
+  } else if (typeof dados.capaIndice === 'number') {
+    formData.append('capaIndice', String(dados.capaIndice));
+  }
+
+  return formData;
+}
+
+export async function editarAnuncioApi(
+  id: number,
+  dados: EdicaoAnuncioPayload,
+): Promise<AnuncioDetalhe> {
+  const resposta = await apiClient.request<AnuncioDetalhe>(`/anuncios/${id}`, {
+    method: 'PUT',
+    body: montarFormDataEdicao(dados),
+    autenticado: true,
+  });
+
+  return normalizarAnuncioDetalhe(resposta);
+}
+
+export async function alterarEstadoAnuncioApi(
+  id: number,
+  dados: AlterarEstadoRequest,
+): Promise<AnuncioDetalhe> {
+  const resposta = await apiClient.request<AnuncioDetalhe>(`/anuncios/${id}/estado`, {
+    method: 'PATCH',
+    body: dados,
+    autenticado: true,
   });
 
   return normalizarAnuncioDetalhe(resposta);

@@ -4,6 +4,7 @@ import { EmConstrucaoPage } from '../pages/EmConstrucaoPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { AdminLoginPlaceholderPage } from '../pages/admin/AdminLoginPlaceholderPage';
 import { AnuncioDetalhePage } from '../pages/anuncios/AnuncioDetalhePage';
+import { EditarAnuncioPage } from '../pages/anuncios/EditarAnuncioPage';
 import { NovoAnuncioPage } from '../pages/anuncios/NovoAnuncioPage';
 import { CadastroPage } from '../pages/auth/CadastroPage';
 import { LoginPage } from '../pages/auth/LoginPage';
@@ -34,10 +35,7 @@ export function AppRouter() {
           <Route path="/doacoes" element={<EmConstrucaoPage titulo="Doações" />} />
           <Route path="/anuncios/novo" element={<NovoAnuncioPage />} />
           <Route path="/anuncios/:id" element={<AnuncioDetalhePage />} />
-          <Route
-            path="/anuncios/:id/editar"
-            element={<EmConstrucaoPage titulo="Editar anúncio" />}
-          />
+          <Route path="/anuncios/:id/editar" element={<EditarAnuncioPage />} />
           <Route path="/perfil" element={<EmConstrucaoPage titulo="Meu perfil" />} />
           <Route path="/perfil/editar" element={<EmConstrucaoPage titulo="Editar perfil" />} />
           <Route

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertMessage } from '../../components/ui/AlertMessage/AlertMessage';
 import { Button } from '../../components/ui/Button/Button';
@@ -7,17 +7,24 @@ import {
   PhotoGallery,
   type PhotoGalleryItem,
 } from '../../components/ui/PhotoGallery/PhotoGallery';
+import { SelectField } from '../../components/ui/SelectField/SelectField';
 import {
   StatusBadge,
   type StatusBadgeVariant,
 } from '../../components/ui/StatusBadge/StatusBadge';
 import { useEstadosConservacao } from '../../hooks/useEstadosConservacao';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { buscarAnuncio, limparAnuncioAtual } from '../../store/slices/anunciosSlice';
+import {
+  alterarEstadoAnuncio,
+  buscarAnuncio,
+  limparAnuncioAtual,
+  limparErrosAnuncio,
+} from '../../store/slices/anunciosSlice';
 import type { EstadoAnuncio } from '../../types/anuncio';
 import {
   ehAnuncianteDono,
   formatarPrecoBRL,
+  obterEstadosPorModalidade,
   obterRotuloEstado,
   obterRotuloModalidade,
   parseIdAnuncioParam,
@@ -56,30 +63,49 @@ export function AnuncioDetalhePage() {
 
   const dispatch = useAppDispatch();
   const usuario = useAppSelector((state) => state.auth.usuario);
-  const { anuncioAtual, statusBusca, erroBusca, naoEncontrado } = useAppSelector(
-    (state) => state.anuncios,
-  );
+  const {
+    anuncioAtual,
+    statusBusca,
+    erroBusca,
+    naoEncontrado,
+    statusAlteracaoEstado,
+    erroAlteracaoEstado,
+  } = useAppSelector((state) => state.anuncios);
   const { estadosConservacao } = useEstadosConservacao();
 
   const [avatarComErro, setAvatarComErro] = useState<boolean>(false);
+  const [estadoSelecionado, setEstadoSelecionado] = useState<EstadoAnuncio>('ativo');
+  const [mensagemSucessoEstado, setMensagemSucessoEstado] = useState<string | null>(null);
 
   useEffect(() => {
     setAvatarComErro(false);
+    setMensagemSucessoEstado(null);
+    dispatch(limparErrosAnuncio());
 
     if (idNumerico === null) {
       dispatch(limparAnuncioAtual());
-      return;
+      return () => {
+        dispatch(limparErrosAnuncio());
+      };
     }
 
     const promessa = dispatch(buscarAnuncio(idNumerico));
     return () => {
       promessa.abort();
+      dispatch(limparErrosAnuncio());
     };
   }, [dispatch, idNumerico]);
+
+  useEffect(() => {
+    if (anuncioAtual) {
+      setEstadoSelecionado(anuncioAtual.estado);
+    }
+  }, [anuncioAtual]);
 
   const handleRecarregar = useCallback(() => {
     if (idNumerico !== null) {
       setAvatarComErro(false);
+      setMensagemSucessoEstado(null);
       void dispatch(buscarAnuncio(idNumerico));
     }
   }, [dispatch, idNumerico]);
@@ -134,6 +160,40 @@ export function AnuncioDetalhePage() {
         : [];
 
   const inicialAnunciante = anuncioAtual.anunciante.nome.trim().charAt(0).toUpperCase() || '?';
+  const alterandoEstado = statusAlteracaoEstado === 'loading';
+  const opcoesEstado = obterEstadosPorModalidade(anuncioAtual.modalidade).map((opcao) => ({
+    value: opcao.valor,
+    label: opcao.rotulo,
+  }));
+
+  function handleChangeEstado(event: ChangeEvent<HTMLSelectElement>) {
+    const novoValor = event.target.value as EstadoAnuncio;
+    if (!novoValor) {
+      return;
+    }
+    setEstadoSelecionado(novoValor);
+    setMensagemSucessoEstado(null);
+  }
+
+  async function handleConfirmarEstado() {
+    if (!anuncioAtual || alterandoEstado || estadoSelecionado === anuncioAtual.estado) {
+      return;
+    }
+
+    setMensagemSucessoEstado(null);
+    const acao = await dispatch(
+      alterarEstadoAnuncio({
+        id: anuncioAtual.id,
+        estado: estadoSelecionado,
+      }),
+    );
+
+    if (alterarEstadoAnuncio.fulfilled.match(acao)) {
+      setMensagemSucessoEstado(
+        `Estado atualizado para ${obterRotuloEstado(acao.payload.estado)}.`,
+      );
+    }
+  }
 
   return (
     <section className={styles.page} aria-labelledby="anuncio-detalhe-titulo">
@@ -190,10 +250,45 @@ export function AnuncioDetalhePage() {
           </dl>
 
           {ehDono ? (
-            <div className={styles.ownerActions}>
-              <Link to={`/anuncios/${anuncioAtual.id}/editar`} className={styles.editLink}>
-                Editar anúncio
-              </Link>
+            <div className={styles.ownerPanel}>
+              <div className={styles.stateControlRow}>
+                <div className={styles.stateSelectWrapper}>
+                  <SelectField
+                    id="anuncio-estado-select"
+                    name="estado"
+                    label="Alterar estado do anúncio"
+                    value={estadoSelecionado}
+                    onChange={handleChangeEstado}
+                    options={opcoesEstado}
+                    disabled={alterandoEstado}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={alterandoEstado}
+                  disabled={alterandoEstado || estadoSelecionado === anuncioAtual.estado}
+                  onClick={() => void handleConfirmarEstado()}
+                >
+                  {alterandoEstado ? 'Atualizando...' : 'Atualizar estado'}
+                </Button>
+              </div>
+
+              {erroAlteracaoEstado && (
+                <AlertMessage variant="error" title="Não foi possível alterar o estado">
+                  {erroAlteracaoEstado.mensagem}
+                </AlertMessage>
+              )}
+
+              {mensagemSucessoEstado && (
+                <AlertMessage variant="success">{mensagemSucessoEstado}</AlertMessage>
+              )}
+
+              <div className={styles.ownerActions}>
+                <Link to={`/anuncios/${anuncioAtual.id}/editar`} className={styles.editLink}>
+                  Editar anúncio
+                </Link>
+              </div>
             </div>
           ) : (
             <div className={styles.buyerActions}>
