@@ -3,6 +3,7 @@ import { StudentShell } from '../components/layout/StudentShell';
 import { EmConstrucaoPage } from '../pages/EmConstrucaoPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { AdminLoginPlaceholderPage } from '../pages/admin/AdminLoginPlaceholderPage';
+import { AnuncioDetalhePage } from '../pages/anuncios/AnuncioDetalhePage';
 import { NovoAnuncioPage } from '../pages/anuncios/NovoAnuncioPage';
 import { CadastroPage } from '../pages/auth/CadastroPage';
 import { LoginPage } from '../pages/auth/LoginPage';
@@ -32,7 +33,7 @@ export function AppRouter() {
           <Route path="/vendas" element={<VendasPlaceholderPage />} />
           <Route path="/doacoes" element={<EmConstrucaoPage titulo="Doações" />} />
           <Route path="/anuncios/novo" element={<NovoAnuncioPage />} />
-          <Route path="/anuncios/:id" element={<EmConstrucaoPage titulo="Detalhe do anúncio" />} />
+          <Route path="/anuncios/:id" element={<AnuncioDetalhePage />} />
           <Route
             path="/anuncios/:id/editar"
             element={<EmConstrucaoPage titulo="Editar anúncio" />}

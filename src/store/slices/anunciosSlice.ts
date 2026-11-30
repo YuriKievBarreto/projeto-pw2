@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { criarAnuncioApi } from '../../services/api/anunciosService';
+import { buscarAnuncioPorId, criarAnuncioApi } from '../../services/api/anunciosService';
 import type { ApiError } from '../../types/api';
 import type { AnuncioDetalhe, AnunciosState, NovoAnuncioPayload } from '../../types/anuncio';
 import { sair, sessaoExpiradaEmUsoAtivo } from './authSlice';
@@ -24,6 +24,27 @@ function extrairApiError(erro: unknown, fallbackMensagem: string): ApiError {
     mensagem: fallbackMensagem,
   };
 }
+
+export const buscarAnuncio = createAsyncThunk<
+  AnuncioDetalhe,
+  number,
+  { rejectValue: ApiError }
+>('anuncios/buscar', async (id, { rejectWithValue, signal }) => {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return rejectWithValue({
+      status: 404,
+      mensagem: 'Anúncio não encontrado.',
+    });
+  }
+
+  try {
+    return await buscarAnuncioPorId(id, signal);
+  } catch (erro) {
+    return rejectWithValue(
+      extrairApiError(erro, 'Não foi possível carregar o anúncio. Tente novamente.'),
+    );
+  }
+});
 
 export const criarAnuncio = createAsyncThunk<
   AnuncioDetalhe,
@@ -65,6 +86,31 @@ const anunciosSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(buscarAnuncio.pending, (state) => {
+        state.statusBusca = 'loading';
+        state.erroBusca = null;
+        state.naoEncontrado = false;
+        state.anuncioAtual = null;
+      })
+      .addCase(buscarAnuncio.fulfilled, (state, action) => {
+        state.statusBusca = 'succeeded';
+        state.anuncioAtual = action.payload;
+        state.erroBusca = null;
+        state.naoEncontrado = false;
+      })
+      .addCase(buscarAnuncio.rejected, (state, action) => {
+        if (action.meta.aborted) {
+          return;
+        }
+        const erro = action.payload ?? {
+          status: 0,
+          mensagem: 'Não foi possível carregar o anúncio. Tente novamente.',
+        };
+        state.statusBusca = 'failed';
+        state.anuncioAtual = null;
+        state.naoEncontrado = erro.status === 404;
+        state.erroBusca = erro;
+      })
       .addCase(criarAnuncio.pending, (state) => {
         state.statusSalvamento = 'loading';
         state.erroSalvamento = null;

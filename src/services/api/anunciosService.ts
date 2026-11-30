@@ -48,3 +48,16 @@ export async function criarAnuncioApi(dados: NovoAnuncioPayload): Promise<Anunci
 
   return normalizarAnuncioDetalhe(resposta);
 }
+
+export async function buscarAnuncioPorId(
+  id: number,
+  signal?: AbortSignal,
+): Promise<AnuncioDetalhe> {
+  const resposta = await apiClient.request<AnuncioDetalhe>(`/anuncios/${id}`, {
+    method: 'GET',
+    autenticado: true,
+    signal,
+  });
+
+  return normalizarAnuncioDetalhe(resposta);
+}
