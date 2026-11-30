@@ -18,6 +18,7 @@ export interface SelectFieldProps {
   loading?: boolean;
   disabled?: boolean;
   required?: boolean;
+  includeEmptyOption?: boolean;
 }
 
 export function SelectField({
@@ -32,6 +33,7 @@ export function SelectField({
   loading = false,
   disabled = false,
   required = false,
+  includeEmptyOption = true,
 }: SelectFieldProps) {
   const errorId = `${id}-error`;
   const isEmpty = !loading && options.length === 0;
@@ -64,7 +66,9 @@ export function SelectField({
         aria-describedby={error ? errorId : undefined}
         className={`${styles.select} ${error ? styles.selectError : ''}`}
       >
-        <option value="">{resolvedPlaceholder}</option>
+        {(includeEmptyOption || loading || isEmpty) && (
+          <option value="">{resolvedPlaceholder}</option>
+        )}
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

@@ -1,8 +1,12 @@
 import type {
   AlterarEstadoRequest,
   AnuncioDetalhe,
+  AnuncioResumo,
+  BuscaAnunciosParams,
   EdicaoAnuncioPayload,
   NovoAnuncioPayload,
+  PaginaAnuncioResumo,
+  TamanhoPagina,
 } from '../../types/anuncio';
 import { apiClient } from './apiClient';
 
@@ -125,4 +129,130 @@ export async function alterarEstadoAnuncioApi(
   });
 
   return normalizarAnuncioDetalhe(resposta);
+}
+
+/**
+ * Converte preço em reais do frontend para a unidade aceita pelos parâmetros de GET /anuncios,
+ * isolando a Pendência 2 da verificação contra a API local (reais vs. centavos).
+ */
+export function converterPrecoParaApi(valorEmReais: number): number {
+  return valorEmReais;
+}
+
+/**
+ * Converte preço devolvido em itens de listagem da API para reais no frontend,
+ * isolando a Pendência 2 da verificação contra a API local (reais vs. centavos).
+ */
+export function converterPrecoDaApi(valorDaApi: unknown): number | null {
+  return typeof valorDaApi === 'number' && Number.isFinite(valorDaApi) ? valorDaApi : null;
+}
+
+/**
+ * Serializa os parâmetros de busca de GET /anuncios,
+ * isolando a Pendência 1 (nomes exatos dos parâmetros aceitos pelo backend).
+ */
+export function montarQueryBuscaAnuncios(params: BuscaAnunciosParams): string {
+  const searchParams = new URLSearchParams();
+  searchParams.set('modalidade', params.modalidade);
+
+  if (params.categoria && params.categoria.trim().length > 0) {
+    searchParams.set('categoria', params.categoria.trim());
+  }
+
+  if (params.modalidade === 'venda') {
+    if (
+      typeof params.precoMin === 'number' &&
+      Number.isFinite(params.precoMin) &&
+      params.precoMin >= 0
+    ) {
+      searchParams.set('precoMin', String(converterPrecoParaApi(params.precoMin)));
+    }
+    if (
+      typeof params.precoMax === 'number' &&
+      Number.isFinite(params.precoMax) &&
+      params.precoMax >= 0
+    ) {
+      searchParams.set('precoMax', String(converterPrecoParaApi(params.precoMax)));
+    }
+  }
+
+  const ordemEfetiva = params.modalidade === 'doacao' ? 'data' : params.ordem;
+  searchParams.set('ordem', ordemEfetiva);
+  searchParams.set('direcao', params.direcao);
+  searchParams.set('pagina', String(params.pagina));
+  searchParams.set('tamanho', String(params.tamanho));
+
+  return searchParams.toString();
+}
+
+/**
+ * Normaliza cada item retornado na listagem de anúncios,
+ * isolando a Pendência 3 (campos opcionais ou nulos devolvidos em itens[]).
+ */
+export function normalizarAnuncioResumo(payload: AnuncioResumo): AnuncioResumo {
+  const preco = payload.modalidade === 'doacao' ? null : converterPrecoDaApi(payload.preco);
+  const capaUrl =
+    typeof payload.capaUrl === 'string' && payload.capaUrl.trim().length > 0
+      ? payload.capaUrl
+      : null;
+
+  return {
+    ...payload,
+    preco,
+    capaUrl,
+  };
+}
+
+/**
+ * Normaliza o envelope paginado `{ itens, pagina, tamanho, total, totalPaginas }`,
+ * isolando a Pendência 3 (consistência dos metadados de paginação).
+ */
+export function normalizarPaginaAnuncios(
+  payload: PaginaAnuncioResumo,
+  fallbackPagina: number,
+  fallbackTamanho: TamanhoPagina,
+): PaginaAnuncioResumo {
+  const itens = Array.isArray(payload.itens) ? payload.itens.map(normalizarAnuncioResumo) : [];
+  const pagina =
+    typeof payload.pagina === 'number' && Number.isInteger(payload.pagina) && payload.pagina >= 1
+      ? payload.pagina
+      : fallbackPagina;
+  const tamanho =
+    typeof payload.tamanho === 'number' && Number.isInteger(payload.tamanho) && payload.tamanho >= 1
+      ? payload.tamanho
+      : fallbackTamanho;
+  const total =
+    typeof payload.total === 'number' && Number.isFinite(payload.total) && payload.total >= 0
+      ? payload.total
+      : itens.length;
+  const totalPaginas =
+    typeof payload.totalPaginas === 'number' &&
+    Number.isInteger(payload.totalPaginas) &&
+    payload.totalPaginas >= 0
+      ? payload.totalPaginas
+      : total === 0
+        ? 0
+        : Math.ceil(total / tamanho);
+
+  return {
+    itens,
+    pagina,
+    tamanho,
+    total,
+    totalPaginas,
+  };
+}
+
+export async function buscarAnuncios(
+  params: BuscaAnunciosParams,
+  signal?: AbortSignal,
+): Promise<PaginaAnuncioResumo> {
+  const query = montarQueryBuscaAnuncios(params);
+  const resposta = await apiClient.request<PaginaAnuncioResumo>(`/anuncios?${query}`, {
+    method: 'GET',
+    autenticado: true,
+    signal,
+  });
+
+  return normalizarPaginaAnuncios(resposta, params.pagina, params.tamanho);
 }

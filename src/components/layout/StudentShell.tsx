@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { sair } from '../../store/slices/authSlice';
 import { Button } from '../ui/Button/Button';
@@ -23,18 +23,41 @@ export function StudentShell() {
               Marketplace IFPB Cajazeiras
             </Link>
             <nav className={styles.nav} aria-label="Navegação principal">
-              <Link to="/vendas" className={styles.navLink}>
+              <NavLink
+                to="/vendas"
+                end
+                className={({ isActive }) =>
+                  isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+                }
+              >
                 Vendas
-              </Link>
-              <Link to="/doacoes" className={styles.navLink}>
+              </NavLink>
+              <NavLink
+                to="/doacoes"
+                end
+                className={({ isActive }) =>
+                  isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+                }
+              >
                 Doações
-              </Link>
-              <Link to="/anuncios/novo" className={styles.navLink}>
+              </NavLink>
+              <NavLink
+                to="/anuncios/novo"
+                end
+                className={({ isActive }) =>
+                  isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+                }
+              >
                 Novo anúncio
-              </Link>
-              <Link to="/perfil" className={styles.navLink}>
+              </NavLink>
+              <NavLink
+                to="/perfil"
+                className={({ isActive }) =>
+                  isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+                }
+              >
                 Perfil
-              </Link>
+              </NavLink>
             </nav>
           </div>
 

@@ -45,3 +45,20 @@ export const WithError: Story = {
     error: 'Selecione o seu curso.',
   },
 };
+
+export const WithoutEmptyOption: Story = {
+  args: {
+    id: 'tamanho',
+    name: 'tamanho',
+    label: 'Itens por página',
+    value: '10',
+    required: false,
+    includeEmptyOption: false,
+    options: [
+      { value: '5', label: '5 itens' },
+      { value: '10', label: '10 itens' },
+      { value: '25', label: '25 itens' },
+      { value: '50', label: '50 itens' },
+    ],
+  },
+};

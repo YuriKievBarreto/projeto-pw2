@@ -82,6 +82,47 @@ export interface AlterarEstadoRequest {
   estado: EstadoAnuncio;
 }
 
+export interface AnuncianteResumo {
+  id: number;
+  nome: string;
+}
+
+export interface AnuncioResumo {
+  id: number;
+  titulo: string;
+  modalidade: ModalidadeAnuncio;
+  preco: number | null;
+  estado: EstadoAnuncio;
+  estadoConservacao: EstadoConservacaoValor;
+  categoria: Categoria;
+  capaUrl: string | null;
+  anunciante: AnuncianteResumo;
+  publicadoEm: string;
+}
+
+export interface PaginaAnuncioResumo {
+  itens: AnuncioResumo[];
+  pagina: number;
+  tamanho: number;
+  total: number;
+  totalPaginas: number;
+}
+
+export type OrdemBusca = 'data' | 'preco';
+export type DirecaoBusca = 'asc' | 'desc';
+export type TamanhoPagina = 5 | 10 | 25 | 50;
+
+export interface BuscaAnunciosParams {
+  modalidade: ModalidadeAnuncio;
+  categoria?: string;
+  precoMin?: number;
+  precoMax?: number;
+  ordem: OrdemBusca;
+  direcao: DirecaoBusca;
+  pagina: number;
+  tamanho: TamanhoPagina;
+}
+
 export interface AnunciosState {
   anuncioAtual: AnuncioDetalhe | null;
   statusBusca: StatusAssincrono;
