@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
+import { Link, useNavigationType, useSearchParams } from 'react-router-dom';
 import { AlertMessage } from '../../components/ui/AlertMessage/AlertMessage';
 import { AnuncioCard } from '../../components/ui/AnuncioCard/AnuncioCard';
 import { Button } from '../../components/ui/Button/Button';
@@ -23,6 +31,7 @@ import {
   criarSearchParamsBusca,
   formatarDataPublicacaoPTBR,
   formatarNumeroParaCampoBusca,
+  limparFiltrosSearchParams,
   obterDirecaoPadrao,
   obterRotuloEstadoConservacao,
   PAGINA_PADRAO,
@@ -72,11 +81,21 @@ function obterVarianteEstadoConservacao(estado: EstadoConservacaoValor): StatusB
 
 export function ListagemAnunciosPage({ modalidade }: ListagemAnunciosPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigationType = useNavigationType();
+  const searchParamsKey = searchParams.toString();
 
-  const { criterios } = useMemo(
-    () => parseBuscaUrl(searchParams, modalidade),
-    [searchParams, modalidade],
-  );
+  const {
+    criterios,
+    precisaSubstituirUrl,
+    searchParamsNormalizados,
+    faixaPrecoInvertida,
+  } = useMemo(() => parseBuscaUrl(searchParams, modalidade), [searchParams, modalidade]);
+
+  useEffect(() => {
+    if (precisaSubstituirUrl) {
+      setSearchParams(searchParamsNormalizados, { replace: true });
+    }
+  }, [precisaSubstituirUrl, searchParamsNormalizados, setSearchParams]);
 
   const [precoMinInput, setPrecoMinInput] = useState<string>(() =>
     formatarNumeroParaCampoBusca(criterios.precoMin),
@@ -88,13 +107,33 @@ export function ListagemAnunciosPage({ modalidade }: ListagemAnunciosPageProps) 
   const [erroPrecoMax, setErroPrecoMax] = useState<string | undefined>(undefined);
   const [erroFaixaPreco, setErroFaixaPreco] = useState<string | null>(null);
 
+  const ultimaChavePrecoRef = useRef({
+    modalidade,
+    precoMin: criterios.precoMin,
+    precoMax: criterios.precoMax,
+  });
+
   useEffect(() => {
-    setPrecoMinInput(formatarNumeroParaCampoBusca(criterios.precoMin));
-    setPrecoMaxInput(formatarNumeroParaCampoBusca(criterios.precoMax));
-    setErroPrecoMin(undefined);
-    setErroPrecoMax(undefined);
-    setErroFaixaPreco(null);
-  }, [criterios.precoMin, criterios.precoMax]);
+    const anterior = ultimaChavePrecoRef.current;
+    const mudouPrecoOuModalidade =
+      anterior.modalidade !== modalidade ||
+      anterior.precoMin !== criterios.precoMin ||
+      anterior.precoMax !== criterios.precoMax;
+
+    if (mudouPrecoOuModalidade || navigationType === 'POP') {
+      setPrecoMinInput(formatarNumeroParaCampoBusca(criterios.precoMin));
+      setPrecoMaxInput(formatarNumeroParaCampoBusca(criterios.precoMax));
+      setErroPrecoMin(undefined);
+      setErroPrecoMax(undefined);
+      setErroFaixaPreco(null);
+    }
+
+    ultimaChavePrecoRef.current = {
+      modalidade,
+      precoMin: criterios.precoMin,
+      precoMax: criterios.precoMax,
+    };
+  }, [criterios.precoMin, criterios.precoMax, modalidade, navigationType, searchParamsKey]);
 
   const atualizarCriterios = useCallback(
     (parcial: Partial<CriteriosBuscaNormalizados>, replace = false) => {
@@ -122,6 +161,7 @@ export function ListagemAnunciosPage({ modalidade }: ListagemAnunciosPageProps) 
     recarregar,
   } = useBuscaAnuncios(criterios, {
     onAjustarPaginaForaDoLimite: handleAjustarPaginaForaDoLimite,
+    habilitada: !precisaSubstituirUrl,
   });
 
   const {
@@ -228,6 +268,35 @@ export function ListagemAnunciosPage({ modalidade }: ListagemAnunciosPageProps) 
       pagina: PAGINA_PADRAO,
     });
   }
+
+  function handleLimparFiltros() {
+    setPrecoMinInput('');
+    setPrecoMaxInput('');
+    setErroPrecoMin(undefined);
+    setErroPrecoMax(undefined);
+    setErroFaixaPreco(null);
+    setSearchParams(limparFiltrosSearchParams(criterios));
+  }
+
+  const temFiltrosAtivos =
+    criterios.categoria !== null ||
+    (modalidade === 'venda' &&
+      (criterios.precoMin !== null || criterios.precoMax !== null));
+
+  const podeLimparFiltros =
+    temFiltrosAtivos ||
+    (modalidade === 'venda' &&
+      (precoMinInput.trim().length > 0 || precoMaxInput.trim().length > 0));
+
+  const categoriaInexistente =
+    criterios.categoria !== null &&
+    !carregandoCategorias &&
+    erroCategorias === null &&
+    categorias.length > 0 &&
+    !categorias.some((categoria) => categoria.slug === criterios.categoria);
+
+  const exibindoCarregamentoInicial =
+    carregandoInicial || (precisaSubstituirUrl && resultado === null);
 
   const tituloPagina = modalidade === 'venda' ? 'Vendas' : 'Doações';
   const subtituloPagina =
@@ -364,15 +433,40 @@ export function ListagemAnunciosPage({ modalidade }: ListagemAnunciosPageProps) 
             )}
           </form>
         )}
+
+        <div className={styles.filtersFooter}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleLimparFiltros}
+            disabled={!podeLimparFiltros}
+          >
+            Limpar filtros
+          </Button>
+        </div>
       </section>
 
-      {carregandoInicial && (
+      {faixaPrecoInvertida && (
+        <AlertMessage variant="warning" title="Faixa de preço inválida">
+          O preço mínimo informado na URL é maior que o preço máximo. Ajuste os valores ou clique em
+          &quot;Limpar filtros&quot; para realizar a busca.
+        </AlertMessage>
+      )}
+
+      {categoriaInexistente && (
+        <AlertMessage variant="warning" title="Categoria não encontrada">
+          A categoria &quot;{criterios.categoria}&quot; informada na URL não existe na lista oficial.
+          Selecione outra categoria ou clique em &quot;Limpar filtros&quot;.
+        </AlertMessage>
+      )}
+
+      {exibindoCarregamentoInicial && (
         <div className={styles.centeredState}>
           <LoadingSpinner label="Carregando anúncios..." />
         </div>
       )}
 
-      {!carregandoInicial && erro && (
+      {!exibindoCarregamentoInicial && !faixaPrecoInvertida && erro && (
         <AlertMessage
           variant="error"
           title="Não foi possível carregar os anúncios"
@@ -382,19 +476,44 @@ export function ListagemAnunciosPage({ modalidade }: ListagemAnunciosPageProps) 
         </AlertMessage>
       )}
 
-      {!carregandoInicial && resultado && resultado.itens.length === 0 && !atualizando && !erro && (
-        <EmptyState
-          titulo="Nenhum anúncio publicado nesta modalidade"
-          descricao={descricaoEstadoVazio}
-          acao={
-            <Link to="/anuncios/novo" className={styles.emptyActionLink}>
-              Publicar anúncio
-            </Link>
-          }
-        />
-      )}
+      {!exibindoCarregamentoInicial &&
+        !precisaSubstituirUrl &&
+        !faixaPrecoInvertida &&
+        resultado &&
+        resultado.itens.length === 0 &&
+        !atualizando &&
+        !erro && (
+          <EmptyState
+            titulo={
+              temFiltrosAtivos
+                ? 'Nenhum anúncio encontrado para os filtros aplicados'
+                : 'Nenhum anúncio publicado nesta modalidade'
+            }
+            descricao={
+              temFiltrosAtivos
+                ? modalidade === 'venda'
+                  ? 'Tente ajustar a categoria ou a faixa de preço, ou limpe os filtros para ver todos os anúncios ativos.'
+                  : 'Tente escolher outra categoria ou limpe os filtros para ver todas as doações ativas.'
+                : descricaoEstadoVazio
+            }
+            acao={
+              temFiltrosAtivos ? (
+                <Button type="button" variant="secondary" onClick={handleLimparFiltros}>
+                  Limpar filtros
+                </Button>
+              ) : (
+                <Link to="/anuncios/novo" className={styles.emptyActionLink}>
+                  Publicar anúncio
+                </Link>
+              )
+            }
+          />
+        )}
 
-      {!carregandoInicial && resultado && resultado.itens.length > 0 && (
+      {!exibindoCarregamentoInicial &&
+        !faixaPrecoInvertida &&
+        resultado &&
+        resultado.itens.length > 0 && (
         <div className={styles.resultsSection} aria-busy={atualizando}>
           {atualizando && (
             <p className={styles.updatingBanner} role="status" aria-live="polite">
