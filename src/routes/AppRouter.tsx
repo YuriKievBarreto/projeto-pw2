@@ -4,11 +4,12 @@ import { EmConstrucaoPage } from '../pages/EmConstrucaoPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { AdminLoginPlaceholderPage } from '../pages/admin/AdminLoginPlaceholderPage';
 import { AnuncioDetalhePage } from '../pages/anuncios/AnuncioDetalhePage';
+import { DoacoesPage } from '../pages/anuncios/DoacoesPage';
 import { EditarAnuncioPage } from '../pages/anuncios/EditarAnuncioPage';
 import { NovoAnuncioPage } from '../pages/anuncios/NovoAnuncioPage';
+import { VendasPage } from '../pages/anuncios/VendasPage';
 import { CadastroPage } from '../pages/auth/CadastroPage';
 import { LoginPage } from '../pages/auth/LoginPage';
-import { VendasPlaceholderPage } from '../pages/vendas/VendasPlaceholderPage';
 import { ProtectedAdminRoute } from './ProtectedAdminRoute';
 import { ProtectedStudentRoute } from './ProtectedStudentRoute';
 import { PublicOnlyRoute } from './PublicOnlyRoute';
@@ -31,8 +32,8 @@ export function AppRouter() {
       <Route element={<ProtectedStudentRoute />}>
         <Route element={<StudentShell />}>
           <Route path="/" element={<Navigate to="/vendas" replace />} />
-          <Route path="/vendas" element={<VendasPlaceholderPage />} />
-          <Route path="/doacoes" element={<EmConstrucaoPage titulo="Doações" />} />
+          <Route path="/vendas" element={<VendasPage />} />
+          <Route path="/doacoes" element={<DoacoesPage />} />
           <Route path="/anuncios/novo" element={<NovoAnuncioPage />} />
           <Route path="/anuncios/:id" element={<AnuncioDetalhePage />} />
           <Route path="/anuncios/:id/editar" element={<EditarAnuncioPage />} />
