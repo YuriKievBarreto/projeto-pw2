@@ -1,0 +1,35 @@
+.paginacao {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.resumo {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.controles,
+.paginas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.controles {
+  gap: var(--space-2);
+}
+
+.paginas .pagina {
+  min-inline-size: 2.625rem;
+  padding-inline: var(--space-2);
+}
+
+.lacuna {
+  padding-inline: var(--space-1);
+  color: var(--color-text-muted);
+}
