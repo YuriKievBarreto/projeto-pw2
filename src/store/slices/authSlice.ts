@@ -119,6 +119,10 @@ const initialState: AuthState = {
   statusRequisicao: 'idle',
   erro: null,
   avisoSessaoExpirada: null,
+  statusAtualizacaoPerfil: 'idle',
+  erroAtualizacaoPerfil: null,
+  statusAtualizacaoFoto: 'idle',
+  erroAtualizacaoFoto: null,
 };
 
 const authSlice = createSlice({

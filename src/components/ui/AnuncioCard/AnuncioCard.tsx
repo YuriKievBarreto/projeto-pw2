@@ -8,6 +8,8 @@ export interface AnuncioCardProps {
   categoriaNome: string;
   estadoConservacaoRotulo: string;
   estadoConservacaoVariant?: StatusBadgeVariant;
+  estadoAnuncioRotulo?: string;
+  estadoAnuncioVariant?: StatusBadgeVariant;
   anuncianteNome: string;
   dataPublicacaoFormatada: string;
   precoFormatado?: string | null;
@@ -38,6 +40,8 @@ export function AnuncioCard({
   categoriaNome,
   estadoConservacaoRotulo,
   estadoConservacaoVariant,
+  estadoAnuncioRotulo,
+  estadoAnuncioVariant,
   anuncianteNome,
   dataPublicacaoFormatada,
   precoFormatado,
@@ -48,7 +52,14 @@ export function AnuncioCard({
         <FotoCapa key={capaUrl} url={capaUrl} />
       </div>
       <div className={styles.conteudo}>
-        <h2 className={styles.titulo}>{titulo}</h2>
+        {estadoAnuncioRotulo ? (
+          <div className={styles.cabecalho}>
+            <h2 className={styles.titulo}>{titulo}</h2>
+            <StatusBadge label={estadoAnuncioRotulo} variant={estadoAnuncioVariant} />
+          </div>
+        ) : (
+          <h2 className={styles.titulo}>{titulo}</h2>
+        )}
         {precoFormatado && <p className={styles.preco}>{precoFormatado}</p>}
         <div className={styles.detalhes}>
           <span>{categoriaNome}</span>

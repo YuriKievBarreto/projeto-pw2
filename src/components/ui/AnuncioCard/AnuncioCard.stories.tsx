@@ -37,3 +37,17 @@ export const DoacaoSemFoto: Story = {
 export const FotoComFalha: Story = {
   args: { capaUrl: 'data:image/jpeg;base64,invalido' },
 };
+
+export const ComEstadoPausado: Story = {
+  args: {
+    estadoAnuncioRotulo: 'Pausado',
+    estadoAnuncioVariant: 'neutral',
+  },
+};
+
+export const ComEstadoVendido: Story = {
+  args: {
+    estadoAnuncioRotulo: 'Vendido',
+    estadoAnuncioVariant: 'info',
+  },
+};

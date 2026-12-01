@@ -32,6 +32,20 @@ export interface LoginRequest {
   senha: string;
 }
 
+export interface Perfil {
+  id: number;
+  nome: string;
+  curso: Curso | null;
+  telefone: string | null;
+  fotoUrl: string | null;
+}
+
+export interface AtualizarUsuarioRequest {
+  nome: string;
+  cursoId: number;
+  telefone?: string | null;
+}
+
 export type StatusAssincrono = 'idle' | 'loading' | 'succeeded' | 'failed';
 
 export interface AuthState {
@@ -42,4 +56,8 @@ export interface AuthState {
   statusRequisicao: StatusAssincrono;
   erro: ApiError | null;
   avisoSessaoExpirada: string | null;
+  statusAtualizacaoPerfil: StatusAssincrono;
+  erroAtualizacaoPerfil: ApiError | null;
+  statusAtualizacaoFoto: StatusAssincrono;
+  erroAtualizacaoFoto: ApiError | null;
 }
