@@ -4,9 +4,14 @@ import {
   cadastrarEstudante,
   obterUsuarioAtual,
 } from '../../services/api/authService';
+import {
+  atualizarMeuPerfil,
+  atualizarMinhaFoto,
+} from '../../services/api/usuariosService';
 import { tokenStorage } from '../../services/storage/tokenStorage';
 import type { ApiError } from '../../types/api';
 import type {
+  AtualizarUsuarioRequest,
   AuthState,
   CadastroRequest,
   LoginRequest,
@@ -107,6 +112,51 @@ export const sair = createAsyncThunk<void, void>('auth/sair', async () => {
   tokenStorage.remover();
 });
 
+function mesclarUsuarioAtualizado(
+  atual: UsuarioLogado | null,
+  recebido: UsuarioLogado,
+): UsuarioLogado {
+  if (!atual) {
+    return recebido;
+  }
+
+  return {
+    ...atual,
+    ...recebido,
+    id: typeof recebido.id === 'number' && recebido.id > 0 ? recebido.id : atual.id,
+    email: recebido.email || atual.email,
+    papel: recebido.papel || atual.papel,
+  };
+}
+
+export const atualizarPerfil = createAsyncThunk<
+  UsuarioLogado,
+  AtualizarUsuarioRequest,
+  { rejectValue: ApiError }
+>('auth/atualizarPerfil', async (dados, { rejectWithValue }) => {
+  try {
+    return await atualizarMeuPerfil(dados);
+  } catch (erro) {
+    return rejectWithValue(
+      extrairApiError(erro, 'Não foi possível atualizar os dados do perfil. Tente novamente.'),
+    );
+  }
+});
+
+export const atualizarFotoPerfil = createAsyncThunk<
+  UsuarioLogado,
+  File,
+  { rejectValue: ApiError }
+>('auth/atualizarFotoPerfil', async (arquivo, { rejectWithValue }) => {
+  try {
+    return await atualizarMinhaFoto(arquivo);
+  } catch (erro) {
+    return rejectWithValue(
+      extrairApiError(erro, 'Não foi possível enviar a foto de perfil. Tente novamente.'),
+    );
+  }
+});
+
 const tokenInicial = tokenStorage.obter();
 
 const initialState: AuthState = {
@@ -135,6 +185,18 @@ const authSlice = createSlice({
     limparAvisoSessaoExpirada(state) {
       state.avisoSessaoExpirada = null;
     },
+    limparErroAtualizacaoPerfil(state) {
+      state.erroAtualizacaoPerfil = null;
+      if (state.statusAtualizacaoPerfil !== 'loading') {
+        state.statusAtualizacaoPerfil = 'idle';
+      }
+    },
+    limparErroAtualizacaoFoto(state) {
+      state.erroAtualizacaoFoto = null;
+      if (state.statusAtualizacaoFoto !== 'loading') {
+        state.statusAtualizacaoFoto = 'idle';
+      }
+    },
     sessaoExpiradaEmUsoAtivo(state) {
       tokenStorage.remover();
       state.usuario = null;
@@ -144,6 +206,10 @@ const authSlice = createSlice({
       state.statusRestauracao = 'succeeded';
       state.erro = null;
       state.avisoSessaoExpirada = 'Sua sessão expirou. Faça login novamente.';
+      state.statusAtualizacaoPerfil = 'idle';
+      state.erroAtualizacaoPerfil = null;
+      state.statusAtualizacaoFoto = 'idle';
+      state.erroAtualizacaoFoto = null;
     },
   },
   extraReducers: (builder) => {
@@ -212,6 +278,50 @@ const authSlice = createSlice({
           mensagem: 'Não foi possível verificar sua sessão.',
         };
       })
+      .addCase(atualizarPerfil.pending, (state) => {
+        state.statusAtualizacaoPerfil = 'loading';
+        state.erroAtualizacaoPerfil = null;
+      })
+      .addCase(atualizarPerfil.fulfilled, (state, action) => {
+        state.statusAtualizacaoPerfil = 'succeeded';
+        state.erroAtualizacaoPerfil = null;
+        state.usuario = mesclarUsuarioAtualizado(state.usuario, action.payload);
+      })
+      .addCase(atualizarPerfil.rejected, (state, action) => {
+        const erro = action.payload ?? {
+          status: 0,
+          mensagem: 'Não foi possível atualizar os dados do perfil. Tente novamente.',
+        };
+        if (erro.status === 401) {
+          state.statusAtualizacaoPerfil = 'idle';
+          state.erroAtualizacaoPerfil = null;
+          return;
+        }
+        state.statusAtualizacaoPerfil = 'failed';
+        state.erroAtualizacaoPerfil = erro;
+      })
+      .addCase(atualizarFotoPerfil.pending, (state) => {
+        state.statusAtualizacaoFoto = 'loading';
+        state.erroAtualizacaoFoto = null;
+      })
+      .addCase(atualizarFotoPerfil.fulfilled, (state, action) => {
+        state.statusAtualizacaoFoto = 'succeeded';
+        state.erroAtualizacaoFoto = null;
+        state.usuario = mesclarUsuarioAtualizado(state.usuario, action.payload);
+      })
+      .addCase(atualizarFotoPerfil.rejected, (state, action) => {
+        const erro = action.payload ?? {
+          status: 0,
+          mensagem: 'Não foi possível enviar a foto de perfil. Tente novamente.',
+        };
+        if (erro.status === 401) {
+          state.statusAtualizacaoFoto = 'idle';
+          state.erroAtualizacaoFoto = null;
+          return;
+        }
+        state.statusAtualizacaoFoto = 'failed';
+        state.erroAtualizacaoFoto = erro;
+      })
       .addCase(sair.fulfilled, (state) => {
         state.usuario = null;
         state.token = null;
@@ -220,11 +330,20 @@ const authSlice = createSlice({
         state.statusRestauracao = 'succeeded';
         state.erro = null;
         state.avisoSessaoExpirada = null;
+        state.statusAtualizacaoPerfil = 'idle';
+        state.erroAtualizacaoPerfil = null;
+        state.statusAtualizacaoFoto = 'idle';
+        state.erroAtualizacaoFoto = null;
       });
   },
 });
 
-export const { limparErro, limparAvisoSessaoExpirada, sessaoExpiradaEmUsoAtivo } =
-  authSlice.actions;
+export const {
+  limparErro,
+  limparAvisoSessaoExpirada,
+  limparErroAtualizacaoPerfil,
+  limparErroAtualizacaoFoto,
+  sessaoExpiradaEmUsoAtivo,
+} = authSlice.actions;
 export const authReducer = authSlice.reducer;
 export default authSlice.reducer;
