@@ -10,6 +10,9 @@ import { NovoAnuncioPage } from '../pages/anuncios/NovoAnuncioPage';
 import { VendasPage } from '../pages/anuncios/VendasPage';
 import { CadastroPage } from '../pages/auth/CadastroPage';
 import { LoginPage } from '../pages/auth/LoginPage';
+import { EditarPerfilPage } from '../pages/perfil/EditarPerfilPage';
+import { MeuPerfilPage } from '../pages/perfil/MeuPerfilPage';
+import { UsuarioPerfilPage } from '../pages/perfil/UsuarioPerfilPage';
 import { ProtectedAdminRoute } from './ProtectedAdminRoute';
 import { ProtectedStudentRoute } from './ProtectedStudentRoute';
 import { PublicOnlyRoute } from './PublicOnlyRoute';
@@ -37,12 +40,9 @@ export function AppRouter() {
           <Route path="/anuncios/novo" element={<NovoAnuncioPage />} />
           <Route path="/anuncios/:id" element={<AnuncioDetalhePage />} />
           <Route path="/anuncios/:id/editar" element={<EditarAnuncioPage />} />
-          <Route path="/perfil" element={<EmConstrucaoPage titulo="Meu perfil" />} />
-          <Route path="/perfil/editar" element={<EmConstrucaoPage titulo="Editar perfil" />} />
-          <Route
-            path="/usuarios/:id"
-            element={<EmConstrucaoPage titulo="Perfil do estudante" />}
-          />
+          <Route path="/perfil" element={<MeuPerfilPage />} />
+          <Route path="/perfil/editar" element={<EditarPerfilPage />} />
+          <Route path="/usuarios/:id" element={<UsuarioPerfilPage />} />
         </Route>
       </Route>
 
