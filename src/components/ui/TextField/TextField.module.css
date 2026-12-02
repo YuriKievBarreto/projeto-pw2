@@ -50,6 +50,12 @@
   cursor: not-allowed;
 }
 
+.inputReadOnly {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
 .inputError {
   border-color: var(--color-error);
 }

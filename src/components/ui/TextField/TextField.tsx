@@ -9,12 +9,13 @@ export interface TextFieldProps {
   label: string;
   type?: TextFieldType;
   value: string;
-  onChange: ChangeEventHandler<HTMLInputElement>;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
   onBlur?: FocusEventHandler<HTMLInputElement>;
   placeholder?: string;
   error?: string;
   helperText?: string;
   required?: boolean;
+  readOnly?: boolean;
   autoComplete?: string;
   disabled?: boolean;
   maxLength?: number;
@@ -32,6 +33,7 @@ export function TextField({
   error,
   helperText,
   required = false,
+  readOnly = false,
   autoComplete,
   disabled = false,
   maxLength,
@@ -48,6 +50,8 @@ export function TextField({
           <span className={styles.required} aria-hidden="true">
             *
           </span>
+        ) : readOnly ? (
+          <span className={styles.optional}>(somente leitura)</span>
         ) : (
           <span className={styles.optional}>(opcional)</span>
         )}
@@ -62,12 +66,14 @@ export function TextField({
         onBlur={onBlur}
         placeholder={placeholder}
         required={required}
+        readOnly={readOnly}
         autoComplete={autoComplete}
         disabled={disabled}
         maxLength={maxLength}
+        aria-readonly={readOnly || undefined}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
-        className={`${styles.input} ${error ? styles.inputError : ''}`}
+        className={`${styles.input} ${readOnly ? styles.inputReadOnly : ''} ${error ? styles.inputError : ''}`}
       />
 
       {error ? (
